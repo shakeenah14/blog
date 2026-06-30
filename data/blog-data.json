@@ -1,0 +1,46 @@
+{
+  "users": [
+    {
+      "id": "user-1782838089733",
+      "username": "alice",
+      "passwordHash": "$2a$10$/1Dla0vShHO04/BUITwkueWpWt3NaQvlMharRInaZO6Ps6j8vvQwS"
+    },
+    {
+      "id": "user-1782838744042",
+      "username": "shakeenahsaake14@gmail.com",
+      "passwordHash": "$2a$10$NtljUFkteHz3uEMW/gtJgeBybeK.5VWNa2MVnZGJDCbP9fPObjNTK"
+    }
+  ],
+  "posts": [
+    {
+      "id": "post-1782838089989",
+      "title": "My first post",
+      "content": "Hello from the API",
+      "authorId": "user-1782838089733",
+      "createdAt": "2026-06-30T16:48:09.989Z"
+    },
+    {
+      "id": "post-1782838778403",
+      "title": "hello",
+      "content": "blog projecttt",
+      "authorId": "user-1782838744042",
+      "createdAt": "2026-06-30T16:59:38.403Z"
+    }
+  ],
+  "comments": [
+    {
+      "id": "comment-1782838089995",
+      "postId": "post-1782838089989",
+      "authorId": "user-1782838089733",
+      "content": "Nice post!",
+      "createdAt": "2026-06-30T16:48:09.995Z"
+    },
+    {
+      "id": "comment-1782838798037",
+      "postId": "post-1782838778403",
+      "authorId": "user-1782838744042",
+      "content": "welcome..! brooo",
+      "createdAt": "2026-06-30T16:59:58.037Z"
+    }
+  ]
+}

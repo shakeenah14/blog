@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Blog Platform</title>
+    <style>
+      body { font-family: Arial, sans-serif; margin: 0; background: #f4f7fb; color: #243447; }
+      header { background: #1f3a5f; color: white; padding: 1rem 2rem; }
+      main { max-width: 900px; margin: 2rem auto; padding: 0 1rem 2rem; }
+      .card { background: white; padding: 1rem 1.2rem; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); margin-bottom: 1rem; }
+      form { display: grid; gap: 0.6rem; }
+      input, textarea, button { font: inherit; padding: 0.7rem; border-radius: 6px; border: 1px solid #cdd7e1; }
+      button { background: #1f3a5f; color: white; cursor: pointer; }
+      .muted { color: #64748b; font-size: 0.95rem; }
+      .post { border-left: 4px solid #1f3a5f; }
+      .actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+      .secondary { background: #64748b; }
+      .hidden { display: none; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Blog Platform</h1>
+      <p>Create posts, leave comments, and manage your writing.</p>
+    </header>
+    <main>
+      <section class="card" id="auth-section">
+        <h2>Register or Login</h2>
+        <form id="auth-form">
+          <input id="username" placeholder="Username" required />
+          <input id="password" type="password" placeholder="Password" required />
+          <div class="actions">
+            <button type="submit" id="auth-submit">Register</button>
+            <button type="button" id="toggle-auth" class="secondary">Switch to Login</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card hidden" id="compose-section">
+        <h2>Create Post</h2>
+        <form id="post-form">
+          <input id="post-title" placeholder="Post title" required />
+          <textarea id="post-content" rows="5" placeholder="Write your thoughts..." required></textarea>
+          <button type="submit">Publish Post</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Recent Posts</h2>
+        <div id="posts"></div>
+      </section>
+    </main>
+
+    <script>
+      const authForm = document.getElementById('auth-form');
+      const authSubmit = document.getElementById('auth-submit');
+      const toggleAuth = document.getElementById('toggle-auth');
+      const composeSection = document.getElementById('compose-section');
+      const postsContainer = document.getElementById('posts');
+      const usernameInput = document.getElementById('username');
+      const passwordInput = document.getElementById('password');
+      const postForm = document.getElementById('post-form');
+      const postTitleInput = document.getElementById('post-title');
+      const postContentInput = document.getElementById('post-content');
+      let isLoginMode = false;
+      let token = localStorage.getItem('blog-token') || '';
+
+      function setAuthMode(login) {
+        isLoginMode = login;
+        authSubmit.textContent = login ? 'Login' : 'Register';
+        toggleAuth.textContent = login ? 'Switch to Register' : 'Switch to Login';
+      }
+
+      async function loadPosts() {
+        const res = await fetch('/api/posts');
+        const posts = await res.json();
+        postsContainer.innerHTML = posts.map(renderPost).join('');
+      }
+
+      function renderPost(post) {
+        return `
+          <article class="card post">
+            <h3>${post.title}</h3>
+            <p>${post.content}</p>
+            <div class="muted">By ${post.authorName} • ${new Date(post.createdAt).toLocaleString()}</div>
+            <div>
+              <h4>Comments</h4>
+              ${post.comments.map((comment) => `<p><strong>${comment.authorName}:</strong> ${comment.content}</p>`).join('')}
+            </div>
+            ${token ? `<form class="comment-form" data-post-id="${post.id}">
+              <textarea rows="2" placeholder="Write a comment..." required></textarea>
+              <button type="submit">Add Comment</button>
+            </form>` : ''}
+          </article>
+        `;
+      }
+
+      authForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const username = usernameInput.value.trim();
+        const password = passwordInput.value;
+        const endpoint = isLoginMode ? '/api/login' : '/api/register';
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          alert(data.error || 'Request failed');
+          return;
+        }
+        if (isLoginMode) {
+          token = data.token;
+          localStorage.setItem('blog-token', token);
+          composeSection.classList.remove('hidden');
+          alert('Logged in successfully');
+        } else {
+          alert('Registered successfully. Please log in.');
+          setAuthMode(true);
+        }
+      });
+
+      toggleAuth.addEventListener('click', () => setAuthMode(!isLoginMode));
+
+      postForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const res = await fetch('/api/posts', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({ title: postTitleInput.value.trim(), content: postContentInput.value.trim() })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          alert(data.error || 'Unable to publish post');
+          return;
+        }
+        postTitleInput.value = '';
+        postContentInput.value = '';
+        loadPosts();
+      });
+
+      postsContainer.addEventListener('submit', async (event) => {
+        if (!event.target.classList.contains('comment-form')) return;
+        event.preventDefault();
+        const postId = event.target.dataset.postId;
+        const textarea = event.target.querySelector('textarea');
+        const res = await fetch(`/api/posts/${postId}/comments`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({ content: textarea.value.trim() })
+        });
+        if (res.ok) {
+          textarea.value = '';
+          loadPosts();
+        }
+      });
+
+      setAuthMode(true);
+      if (token) {
+        composeSection.classList.remove('hidden');
+      }
+      loadPosts();
+    </script>
+  </body>
+</html>
